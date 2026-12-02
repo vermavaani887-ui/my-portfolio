@@ -1,46 +1,88 @@
 
-// Mobile Navigation
-const menu = document.getElementById("menu");
-const navLinks = document.getElementById("navLinks");
+const taskInput = document.getElementById("taskInput");
+const addBtn = document.getElementById("addBtn");
+const taskList = document.getElementById("taskList");
 
-menu.addEventListener("click", function() {
-    navLinks.classList.toggle("active");
-});
+let tasks = JSON.parse(localStorage.getItem("myTasks")) || [];
 
-document.querySelectorAll(".nav-links a").forEach(link => {
-    link.addEventListener("click", function() {
-        navLinks.classList.remove("active");
+function saveTasks() {
+    localStorage.setItem("myTasks", JSON.stringify(tasks));
+}
+
+function renderTasks() {
+    taskList.replaceChildren();
+
+    tasks.forEach((task, index) => {
+        const li = document.createElement("li");
+        li.className = "task";
+
+        if (task.completed) {
+            li.classList.add("done");
+        }
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = task.completed;
+
+        checkbox.addEventListener("change", () => {
+            tasks[index].completed = checkbox.checked;
+            saveTasks();
+            renderTasks();
+        });
+
+        const span = document.createElement("span");
+        span.textContent = task.text;
+
+        const deleteBtn = document.createElement("button");
+        deleteBtn.textContent = "Delete";
+        deleteBtn.className = "delete-btn";
+
+        deleteBtn.addEventListener("click", () => {
+            tasks.splice(index, 1);
+            saveTasks();
+            renderTasks();
+        });
+
+        li.append(checkbox, span, deleteBtn);
+        taskList.appendChild(li);
     });
-});
 
-// Contact Form Validation
-const form = document.getElementById("contactForm");
+    document.getElementById("total").textContent = tasks.length;
 
-form.addEventListener("submit", function(event) {
-    event.preventDefault();
+    document.getElementById("completed").textContent =
+        tasks.filter(task => task.completed).length;
 
-    const name = document.getElementById("name").value.trim();
-    const email = document.getElementById("email").value.trim();
-    const subject = document.getElementById("subject").value.trim();
-    const message = document.getElementById("message").value.trim();
-    const result = document.getElementById("formMessage");
+    document.getElementById("pending").textContent =
+        tasks.filter(task => !task.completed).length;
+}
 
-    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+function addTask() {
+    const text = taskInput.value.trim();
 
-    if (name === "" || email === "" || subject === "" || message === "") {
-        result.style.color = "red";
-        result.textContent = "Please fill in all fields!";
+    if (text === "") {
+        alert("Please enter a task!");
         return;
     }
 
-    if (!emailPattern.test(email)) {
-        result.style.color = "red";
-        result.textContent = "Please enter a valid email address!";
-        return;
+    tasks.push({
+        text: text,
+        completed: false
+    });
+
+    saveTasks();
+    renderTasks();
+
+    taskInput.value = "";
+    taskInput.focus();
+}
+
+addBtn.addEventListener("click", addTask);
+
+taskInput.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+        addTask();
     }
-
-    result.style.color = "green";
-    result.textContent = "Your form has been validated successfully!";
-
-    form.reset();
 });
+
+// Load saved tasks when page opens
+renderTasks();
